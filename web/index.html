@@ -1,0 +1,165 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>书蛊 · 阅读器</title>
+    <link rel="icon" href="data:," />
+    <!-- 全局字体：有字库龙藏体（资产见 /web/fonts，声明见 design-system.css §0） -->
+    <link rel="preload" href="/web/fonts/LongCang-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/web/styles.css" />
+    <link rel="stylesheet" href="/web/sheets.css" />
+    <!-- DS v2 统一设计层：必须在全部页面样式之后引入（覆盖层） -->
+    <link rel="stylesheet" href="/web/design-system.css" />
+    <!-- P3 教学程度标注层：框（SVG）与贴纸（DOM）的样式，需晚于 design-system 以覆盖底色 -->
+    <link rel="stylesheet" href="/web/teaching.css" />
+  <link rel="stylesheet" href="/web/teaching-interact.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="mark">书蛊</span>
+        <span class="sub">阅读器</span>
+      </div>
+
+      <div class="acts">
+        <button id="shelf-open" class="chip" title="打开书架（B）">书架</button>
+        <a class="chip" href="/shelf" target="_blank" title="打开书架总览（书 + 笔记本 + 全局检索）">书架总览</a>
+        <a id="notebook-open" class="chip" href="/web/notebooks.html" target="_blank" title="打开独立笔记本（N）">笔记本</a>
+        <button id="import-open" class="chip primary" title="导入 PDF 书本">导入 PDF</button>
+      </div>
+
+      <label class="field">
+        <span>书目</span>
+        <select id="book-select"></select>
+      </label>
+
+      <div class="nav">
+        <button id="prev" class="icon" title="上一页（←）">‹</button>
+        <input id="page-input" type="number" min="1" value="1" />
+        <span class="total">/ <b id="page-total">-</b></span>
+        <button id="next" class="icon" title="下一页（→）">›</button>
+      </div>
+
+      <div class="zoom">
+        <button id="zoom-out" class="icon" title="缩小">−</button>
+        <button id="zoom-fit" class="mini active" title="整页完整显示">适页</button>
+        <button id="zoom-width" class="mini" title="按宽度铺满">适宽</button>
+        <button id="zoom-in" class="icon" title="放大">+</button>
+        <span id="zoom-label" class="zoom-label">—</span>
+      </div>
+
+      <button id="sheet-new" class="chip" title="在本页新建一张活页纸">＋活页纸</button>
+
+      <button id="quick-open" class="chip" title="快捷标注预设（Alt+S）：Shift+拖选/双击直接用激活预设标注">＋快捷标注</button>
+
+      <button id="teach-box" class="chip" title="框选标教学程度（B）：拖出矩形后选 核心/熟悉/跳过/未涉，Shift 切自由矩形">＋教学框</button>
+
+      <label class="toggle" title="叠加 TextMap 实测字符盒，用于核验锚定精度">
+        <input type="checkbox" id="charbox-toggle" />
+        <span>字符盒</span>
+      </label>
+
+      <label class="gate-wrap" title="密度闸门（P7）：off 全豁免 / teaching-only 只放行教学程度标注 / all 全量拦截">
+        <span>闸门</span>
+        <select id="gate-select" class="gate-select">
+          <option value="off">off</option>
+          <option value="teaching-only">teaching-only</option>
+          <option value="all">all</option>
+        </select>
+      </label>
+
+      <span id="density-chip" class="density-chip" data-bad="0" title="本页标注字符覆盖率">密度 —</span>
+
+      <div class="conn" id="conn" data-on="0">
+        <i></i><span id="conn-text">连接中…</span>
+      </div>
+    </header>
+
+    <main class="layout">
+      <!-- 左侧目录面板：数据源 /books/:id/toc，点击条目跳页；可折叠 -->
+      <aside class="toc-panel" id="toc-panel">
+        <button id="toc-toggle" class="toc-toggle" title="收起目录（T）">‹</button>
+        <div class="toc-head">
+          <h2>目录</h2>
+          <span id="toc-count" class="toc-count">0</span>
+        </div>
+        <div id="toc-list" class="toc-list"></div>
+        <div id="toc-foot" class="toc-foot">—</div>
+      </aside>
+
+      <section class="stage" id="stage">
+        <div class="page-wrap" id="page-wrap">
+          <canvas id="pdf-canvas"></canvas>
+          <!-- P1 文本层：透明可选中文字，位于 PDF 位图之上、标注层之下（不遮挡 .dot） -->
+          <div id="text-layer" class="text-layer" aria-hidden="true"></div>
+          <canvas id="charbox-canvas" class="layer"></canvas>
+          <div id="overlay" class="layer overlay"></div>
+          <div id="popover" class="popover" hidden></div>
+        </div>
+        <!-- P1 选区工具条（选区变化时浮出） -->
+        <div id="sel-toolbar" class="sel-toolbar" hidden></div>
+        <p class="stage-hint">← / → 翻页 · 拖选 / 双击选词 / Alt 划选后浮出工具条 · 点击标注可改样式</p>
+      </section>
+
+      <aside class="rail" id="rail">
+        <button id="rail-toggle" class="rail-toggle" title="收起批注栏（让书页更宽）">›</button>
+        <div class="rail-head">
+          <h2>本页批注</h2>
+          <div class="rail-head-acts">
+            <button id="rail-scope" class="rail-scope" data-on="0" title="切换：只看有旁注的批注 / 显示本页全部标注（含纯强调标注）">显示纯标注</button>
+            <span id="rail-count" class="rail-count">0</span>
+          </div>
+        </div>
+        <div class="rail-tools" id="rail-tools" hidden>
+          <span id="rail-pending" class="rail-pending">0 条待审</span>
+          <button id="rail-accept" class="mini" title="把本页待审标注全部标记为已采纳">全部采纳</button>
+          <button id="rail-reject" class="mini" title="把本页待审标注全部标记为已驳回">全部驳回</button>
+        </div>
+        <div id="rail-list" class="rail-list"></div>
+        <div class="rail-foot" id="rail-foot">等待 Agent 提交…</div>
+      </aside>
+    </main>
+
+    <!-- 书架：书本管理体系入口 -->
+    <section id="shelf" class="shelf" hidden>
+      <div class="shelf-head">
+        <div class="shelf-title">
+          <h1>我的书架</h1>
+          <span id="shelf-count" class="shelf-count">0 本</span>
+        </div>
+        <div class="shelf-acts">
+          <button id="shelf-import" class="chip primary">导入 PDF</button>
+          <button id="shelf-close" class="chip">关闭</button>
+        </div>
+      </div>
+      <div id="shelf-progress" class="shelf-progress" hidden></div>
+      <div id="shelf-grid" class="shelf-grid"></div>
+      <div id="shelf-empty" class="shelf-empty" hidden>
+        <p class="shelf-empty-title">书架还是空的</p>
+        <p>点上面的「导入 PDF」，或把 PDF 文件直接拖进这个窗口。</p>
+        <p class="shelf-tip">导入后书本会存进本地 <code>books/</code>，并生成字符级 TextMap 供 Agent 标注锚定。</p>
+      </div>
+      <div class="shelf-foot">
+        数据目录：本机 <code>books/</code> · 也可用命令行 <code>npm run import -- &lt;pdf路径&gt; --book-id &lt;id&gt;</code>
+      </div>
+    </section>
+
+    <!-- 拖拽导入提示 -->
+    <div id="drop-mask" class="drop-mask" hidden>
+      <div class="drop-inner">松开鼠标，导入 PDF 到书架</div>
+    </div>
+
+    <input id="file-input" type="file" accept="application/pdf,.pdf" multiple hidden />
+
+    <div id="boot" class="boot">正在载入 PDF…</div>
+
+    <!-- 快捷标注预设面板（Alt+S 打开；内容由 /web/quickmarks.js 渲染） -->
+    <div id="quick-panel" class="quick-panel" hidden></div>
+
+    <script src="/web/vendor/notebook-editor.js"></script>
+    <!-- DS v2 共享交互层（零依赖，渐进增强） -->
+    <script src="/web/ui.js" defer></script>
+    <script type="module" src="/web/reader.js"></script>
+  </body>
+</html>

@@ -1,0 +1,54 @@
+{
+  "name": "shugu-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "书蛊 MCP：本地 PDF 课本阅读器的 Agent 标注服务（Daemon + 薄 MCP 适配器）",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "p1:acceptance": "node scripts/p1-acceptance.mjs",
+    "p1:data": "node scripts/p1-data-acceptance.mjs",
+    "p1:rev": "node scripts/p1-rev-acceptance.mjs",
+    "p2:write": "node scripts/p2-write-acceptance.mjs",
+    "p2:write:mcp": "node scripts/p2-write-acceptance.mjs --with-mcp",
+    "p3:render": "node scripts/p3-render-acceptance.mjs",
+    "p3:seed": "node scripts/p3-browser-seed.mjs",
+    "p3:probe": "node scripts/p3-browser-probe.mjs",
+    "p4:layout": "node scripts/p4-layout-acceptance.mjs",
+    "p5:interact": "node scripts/p5-interact-acceptance.mjs",
+    "p6:export": "node scripts/p6-export-acceptance.mjs",
+    "build": "tsc -p tsconfig.daemon.json && tsc -p tsconfig.adapter.json",
+    "daemon": "node daemon/dist/index.js",
+    "adapter": "node adapter/dist/index.js",
+    "import": "node daemon/dist/cli/import.js",
+    "ocr": "node daemon/dist/cli/ocr.js",
+    "status": "node daemon/dist/cli/status.js",
+    "dev:daemon": "node --watch daemon/dist/index.js",
+    "build:web": "esbuild web-src/notebook/index.js --bundle --format=iife --target=es2020 --outfile=web/vendor/notebook-editor.js",
+    "build:all": "npm run build && npm run build:web"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.13.7",
+    "@modelcontextprotocol/sdk": "^1.20.0",
+    "@pdf-lib/fontkit": "^1.1.1",
+    "@tiptap/core": "^3.35.0",
+    "@tiptap/extension-placeholder": "^3.35.0",
+    "@tiptap/extension-task-item": "^3.35.0",
+    "@tiptap/extension-task-list": "^3.35.0",
+    "@tiptap/starter-kit": "^3.35.0",
+    "hono": "^4.6.14",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^4.10.38",
+    "ws": "^8.18.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/ws": "^8.5.13",
+    "esbuild": "^0.28.2",
+    "jsdom": "^28.1.0",
+    "typescript": "^5.7.2"
+  }
+}

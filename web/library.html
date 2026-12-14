@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>书蛊 · 书架</title>
+    <link rel="icon" href="data:," />
+    <!-- 全局字体：有字库龙藏体（资产见 /web/fonts，声明见 design-system.css §0） -->
+    <link rel="preload" href="/web/fonts/LongCang-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/web/library.css" />
+    <!-- DS v2 统一设计层：必须在全部页面样式之后引入（覆盖层） -->
+    <link rel="stylesheet" href="/web/design-system.css" />
+  </head>
+  <body>
+    <!-- 顶栏：品牌 / 入口 / 全局检索 / 连接状态 -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="mark">书蛊</span>
+        <span class="sub">书架</span>
+      </div>
+
+      <div class="acts">
+        <a class="chip" href="/web/index.html" title="打开阅读器">阅读器</a>
+        <a class="chip" href="/web/notebooks.html" title="打开独立笔记本">笔记本</a>
+        <button id="btn-import" class="chip primary" title="导入 PDF 到 books/">导入 PDF</button>
+        <!-- P14：扫描版 PDF（无文字层）必须勾选 OCR，否则只能得到空 textmap、无法打点标注 -->
+        <label class="chip ocr-switch" title="扫描版 PDF（无文字层）需勾选：走 OCR 识别生成可标注文本，600 页约 5-6 分钟">
+          <input id="import-ocr" type="checkbox" />
+          <span>OCR 扫描版</span>
+        </label>
+      </div>
+
+      <form id="search-form" class="search">
+        <input id="search-input" type="search" placeholder="全局检索：书名 / 正文 / 笔记 / 旁批（回车）" autocomplete="off" />
+        <button id="search-clear" class="chip ghost" type="button" title="清空检索">清空</button>
+      </form>
+
+      <div class="conn" id="conn" data-on="0"><i></i><span id="conn-text">连接中…</span></div>
+    </header>
+
+    <!-- P14 导入进度区：由 library.js 的 renderImports() 填充，无在跑任务时整块隐藏。
+         aria-live=polite 让屏幕阅读器在进度变化时朗读阶段文本。 -->
+    <section id="import-jobs" class="import-jobs" aria-live="polite" hidden></section>
+
+    <div class="layout">
+      <!-- 侧栏：视图切换 + 分组 + 标签 + 概览 -->
+      <!-- 侧栏：P13 视觉重构为「单行条目」——每行 = 图标 + 名称 + 右对齐计数胶囊，固定 30px 高；
+           原来的功能注解（如「文件夹 + 未分组条目」）不再占行，全部收进 title 悬停提示。
+           间距节奏：区块之间 16px / 区块标题与列表之间 8px / 行间 2px。 -->
+      <aside class="side">
+        <section class="side-sec" data-sec="browse">
+          <header class="side-sec-head">
+            <span class="sec-dot" aria-hidden="true"></span>
+            <h4>浏览</h4>
+          </header>
+          <div class="side-list">
+            <button class="side-item" data-view="shelf" aria-pressed="true" title="书架根层：文件夹 + 未分组条目">
+              <span class="si-ico si-ico-all" aria-hidden="true"></span>
+              <span class="si-name">书架总览</span>
+              <span id="n-all" class="n">0</span>
+            </button>
+            <button class="side-item" data-view="shelf" data-kind="book" aria-pressed="false" title="全部书：含已放进文件夹的条目">
+              <span class="si-ico si-ico-book" aria-hidden="true"></span>
+              <span class="si-name">书</span>
+              <span id="n-book" class="n">0</span>
+            </button>
+            <button class="side-item" data-view="shelf" data-kind="notebook" aria-pressed="false" title="独立笔记本：含已放进文件夹的条目">
+              <span class="si-ico si-ico-nb" aria-hidden="true"></span>
+              <span class="si-name">独立笔记本</span>
+              <span id="n-nb" class="n">0</span>
+            </button>
+            <button class="side-item" data-view="shelf" data-archived="1" aria-pressed="false" title="已归档：从书架收起，不删文件，可随时取消归档">
+              <span class="si-ico si-ico-arch" aria-hidden="true"></span>
+              <span class="si-name">已归档</span>
+              <span id="n-arch" class="n">0</span>
+            </button>
+            <button class="side-item" data-view="trash" aria-pressed="false" title="回收站：删除的条目暂存于此，可还原">
+              <span class="si-ico si-ico-trash" aria-hidden="true"></span>
+              <span class="si-name">回收站</span>
+              <span id="n-trash" class="n">0</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 文件夹 = 原来的「分组」，同一份数据；把条目拖到某一行上即移入该文件夹 -->
+        <section class="side-sec" data-sec="folders" title="把条目拖到文件夹上即移入；拖到「未分组」即移出">
+          <header class="side-sec-head">
+            <span class="sec-dot" aria-hidden="true"></span>
+            <h4>文件夹</h4>
+            <button id="btn-new-folder-side" class="side-add" title="新建文件夹（Ctrl+F）">＋</button>
+          </header>
+          <div id="side-groups" class="side-list"></div>
+        </section>
+
+        <section class="side-sec" data-sec="tags">
+          <header class="side-sec-head">
+            <span class="sec-dot" aria-hidden="true"></span>
+            <h4>标签</h4>
+          </header>
+          <div id="side-tags" class="side-list"></div>
+        </section>
+
+        <div id="side-stat" class="side-stat">统计加载中…</div>
+      </aside>
+
+      <!-- 主区：书架网格 / 检索结果 / 回收站 -->
+      <main class="stage">
+        <div class="stage-head">
+          <button id="btn-back" class="chip ghost" hidden title="返回上一级（Esc）">← 返回</button>
+          <h1 id="stage-title">我的书架</h1>
+          <span id="stage-count" class="count">0 项</span>
+          <span class="spacer"></span>
+          <button id="btn-new-folder" class="chip" title="新建文件夹（Ctrl+F）">＋ 新建文件夹</button>
+          <button id="btn-sync" class="chip" title="把磁盘上已有、索引里缺失的条目补登记">同步索引</button>
+          <button id="btn-refresh" class="chip" title="重新拉取">刷新</button>
+        </div>
+
+        <!-- P12 多选批量操作条：仅在选中 ≥1 项时出现 -->
+        <div id="batch-bar" class="batch-bar" hidden>
+          <b id="batch-count">已选 0 项</b>
+          <span class="spacer"></span>
+          <button class="chip" id="btn-move" title="移动到指定文件夹">移动到文件夹</button>
+          <button class="chip" id="btn-archive" title="归档 / 取消归档">归档</button>
+          <button class="chip danger" id="btn-delete" title="移入回收站，可还原">删除</button>
+          <button class="chip ghost" id="btn-clear" title="取消选择（Esc）">取消选择</button>
+        </div>
+
+        <div id="stage-body"></div>
+      </main>
+    </div>
+
+    <!-- 元数据编辑 -->
+    <div id="meta-mask" class="mask" hidden>
+      <div class="modal">
+        <h2 id="meta-title">编辑条目</h2>
+        <label class="field"><span>显示名</span><input id="meta-name" type="text" maxlength="80" /></label>
+        <label class="field">
+          <span>分组（可新建）</span>
+          <input id="meta-group" type="text" list="group-options" placeholder="留空 = 未分组" />
+          <datalist id="group-options"></datalist>
+        </label>
+        <label class="field"><span>标签（逗号分隔）</span><input id="meta-tags" type="text" placeholder="如：生理学, 期末" /></label>
+        <label class="field inline"><span>置顶</span><input id="meta-pinned" type="checkbox" /></label>
+        <label class="field inline"><span>组内排序（越小越靠前）</span><input id="meta-order" type="number" step="1" value="0" style="flex:0 0 90px" /></label>
+        <div class="modal-acts">
+          <button id="meta-cancel" class="chip">取消</button>
+          <button id="meta-save" class="chip primary">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- P12：移动到文件夹（条目 / 批量共用） -->
+  <div class="mask" id="move-mask" hidden>
+    <div class="modal" role="dialog" aria-labelledby="move-title">
+      <h2 id="move-title">移动到文件夹</h2>
+      <p class="hint" id="move-hint">选择目标文件夹，条目将移动到该文件夹下。</p>
+      <div class="modal-list" id="move-list"></div>
+      <div class="modal-acts">
+        <button class="chip" id="move-cancel">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- P12：删除文件夹（二选一：退回未分组 / 移动到其他文件夹） -->
+  <div class="mask" id="fdel-mask" hidden>
+    <div class="modal" role="dialog" aria-labelledby="fdel-title">
+      <h2 id="fdel-title">删除文件夹</h2>
+      <p class="hint" id="fdel-hint">文件夹内的条目不会被删除，请选择处理方式。</p>
+      <div class="fdel-opts">
+        <label class="fdel-opt"><input type="radio" name="fdel-mode" value="unassign" checked />
+          <span>条目退回「未分组」</span></label>
+        <label class="fdel-opt"><input type="radio" name="fdel-mode" value="move" />
+          <span>条目移动到</span>
+          <select id="fdel-target" disabled></select></label>
+      </div>
+      <div class="modal-acts">
+        <button class="chip" id="fdel-cancel">取消</button>
+        <button class="chip danger" id="fdel-ok">删除文件夹</button>
+      </div>
+    </div>
+  </div>
+
+  <input id="file-input" type="file" accept="application/pdf,.pdf" multiple hidden />
+    <!-- P12 封面替换：前端 canvas 压缩后以 base64 提交，不走 multipart -->
+    <input id="cover-input" type="file" accept="image/*" hidden />
+    <div id="toast-wrap"></div>
+
+    <!-- DS v2 共享交互层（零依赖，渐进增强） -->
+    <script src="/web/ui.js" defer></script>
+    <script type="module" src="/web/library.js"></script>
+  </body>
+</html>

@@ -1,0 +1,25 @@
+# 依赖与构建产物
+node_modules/
+daemon/dist/
+adapter/dist/
+*.tsbuildinfo
+
+# 本地数据（体积大 / 涉版权，绝不入库）
+books/
+covers/
+trash/
+temp/
+output/
+notebooks/
+
+# 日志
+logs/
+*.log
+
+# 系统
+.DS_Store
+Thumbs.db
+
+# 本机配置
+.env
+.env.*

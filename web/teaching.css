@@ -1,0 +1,182 @@
+/* ------------------------------------------------------------------ */
+/* 书蛊 · 教学程度标注渲染层（P3）                                      */
+/* 设计真源：temp/spec-teaching-level-mark.md §3 / §4.3 / §10.5          */
+/*                                                                     */
+/* 层叠顺序（与 styles.css 的 #overlay 段保持一致，改这里要同步注释）：   */
+/*   #pdf-canvas 0 → #text-layer·#charbox-canvas 2 → #overlay 3         */
+/*   → .teach-box-layer 4（框）→ .teach-sticker-layer 5（贴纸）          */
+/*                                                                     */
+/* 尺寸约定：框的坐标是 CSS px；贴纸以「1pt = 1px」排版，再整体          */
+/* transform: scale(k) 跟随页面缩放（k 有最小可读下限，见 teaching-render.js）*/
+/* ------------------------------------------------------------------ */
+
+.teach-box-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* 只在描边上接收点击：框内部留空，不挡文字选择与现有打点 */
+.teach-box {
+  pointer-events: stroke;
+  cursor: pointer;
+  transition: stroke-opacity 0.12s ease;
+}
+
+.teach-box:hover {
+  stroke-opacity: 0.72;
+}
+
+/* 打点/高亮等既有标注被驳回时，框同步降透明度（与 #overlay 的 rejected 同口径） */
+.teach-box[data-status='rejected'] {
+  opacity: 0.32;
+  filter: grayscale(0.6);
+}
+
+/* 人工标注与 Agent 标注的视觉区分，跟随全局开关 body.no-author-dist */
+body:not(.no-author-dist) .teach-box[data-author='human'] {
+  stroke-dasharray: 2 2;
+}
+
+/* ---------------- 贴纸层 ---------------- */
+
+.teach-sticker-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none; /* 只有贴纸本体可点，空白区让给文本层 */
+}
+
+.teach-sticker {
+  --ts-tone: #6b7280;
+  position: absolute;
+  box-sizing: border-box;
+  padding: 6px 8px 6px 10px;
+  transform-origin: top left;
+  pointer-events: auto;
+  cursor: pointer;
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--ink, #2c2a26);
+  border-radius: 3px;
+  /* color-mix 不支持的旧内核回落到纸色底，仍可读 */
+  background: #fffdf8;
+  background: color-mix(in srgb, var(--ts-tone) 8%, #fffdf8 92%);
+  border: 1px solid color-mix(in srgb, var(--ts-tone) 24%, transparent);
+  box-shadow: 0 1px 2px rgba(44, 42, 38, 0.06);
+}
+
+/* 左侧色条：贴纸的身份标识，比整块描边更安静 */
+.ts-bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  border-radius: 3px 0 0 3px;
+  background: var(--ts-tone);
+}
+
+.ts-main {
+  min-width: 0;
+}
+
+/* 折叠态 2 行截断（spec §4.3）；展开态在下方取消 */
+.ts-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ts-text strong {
+  font-weight: 600;
+  color: var(--ts-tone);
+}
+
+.ts-text em {
+  font-style: normal;
+  border-bottom: 1px dashed currentColor;
+}
+
+/* [课堂]/[PPT]/[课外] 来源小徽章（spec §4.2） */
+.ts-tag {
+  display: inline-block;
+  margin: 0 1px;
+  padding: 0 3px;
+  font-size: 9px;
+  line-height: 13px;
+  border-radius: 2px;
+  color: var(--ts-tone);
+  background: color-mix(in srgb, var(--ts-tone) 14%, transparent);
+}
+
+.ts-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 2px;
+  font-size: 9px;
+  line-height: 12px;
+  color: color-mix(in srgb, var(--ts-tone) 70%, #6b7280);
+}
+
+.ts-src {
+  opacity: 0.85;
+}
+
+.ts-more {
+  letter-spacing: 1px;
+}
+
+/* 展开态：就地撑高，抬到同级最上，白底 + 阴影（P5 再做页面浮层） */
+.teach-sticker[data-state='expanded'] {
+  z-index: 20;
+  background: #fffdf8;
+  box-shadow: 0 6px 18px rgba(44, 42, 38, 0.16);
+}
+
+.teach-sticker[data-state='expanded'] .ts-text {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
+
+/* 明确不学的贴纸：正文降不透明（spec §3 末行） */
+.teach-sticker[data-tone='skip'] .ts-text {
+  opacity: 0.6;
+}
+
+/* 被挤到页面角落（说明仅作可见性兜底）：虚线边提示 */
+/* P4：无解时才允许压字，压字态降背景让字透出来（不静默遮字，也不用 display:none 藏起来） */
+.teach-sticker[data-soft-overlap='1'] .ts-main {
+  background: color-mix(in srgb, var(--paper, #fffdf7) 62%, transparent);
+}
+
+.teach-sticker[data-soft-overlap='1'] {
+  outline: 1px dashed rgba(201, 123, 30, 0.5);
+  outline-offset: 1px;
+}
+
+.teach-sticker[data-overflow='1'] {
+  border-style: dashed;
+}
+
+/* 拖动定格（P5 才可拖）：钉住态给个角标，避免用户以为是自动布局失误 */
+.teach-sticker[data-layout='pinned']::after {
+  content: '';
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--ts-tone);
+  opacity: 0.55;
+}

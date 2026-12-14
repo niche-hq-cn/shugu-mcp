@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>书蛊 · 笔记本</title>
+    <!-- 全局字体：有字库龙藏体（资产见 /web/fonts，声明见 design-system.css §0） -->
+    <link rel="preload" href="/web/fonts/LongCang-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/web/styles.css" />
+    <link rel="stylesheet" href="/web/notebooks.css" />
+    <!-- DS v2 统一设计层：必须在全部页面样式之后引入（覆盖层） -->
+    <link rel="stylesheet" href="/web/design-system.css" />
+  </head>
+  <body class="nb-body">
+    <header class="nb-topbar">
+      <a class="nb-back" href="/shelf" title="回到书架总览">← 书架</a>
+      <div class="nb-brand">
+        <span class="mark">笔记本</span>
+        <span class="sub">跨书共享 · 引用实时同步</span>
+      </div>
+      <div class="nb-top-acts">
+        <select id="nb-template" title="新建时的初始骨架">
+          <option value="outline">考点提纲</option>
+          <option value="mistakes">错题本</option>
+          <option value="compare">易混对比</option>
+          <option value="">空白</option>
+        </select>
+        <button id="nb-create" class="primary">新建</button>
+        <span id="nb-status" class="nb-status">未打开</span>
+      </div>
+    </header>
+
+    <main class="nb-main">
+      <aside class="nb-side">
+        <div class="nb-side-head">全部笔记本 <span id="nb-count" class="nb-dim">0</span></div>
+        <ul id="nb-items" class="nb-items"></ul>
+        <div id="nb-list-empty" class="nb-list-empty">还没有笔记本，先「新建」一本</div>
+      </aside>
+
+      <section class="nb-pane">
+        <div class="nb-pane-head">
+          <input id="nb-title" class="nb-title" placeholder="笔记本标题" disabled />
+          <div class="nb-pane-acts">
+            <button id="nb-save" disabled>保存</button>
+            <button id="nb-export" disabled title="导出 Markdown，引用就地展开">导出 md</button>
+          </div>
+        </div>
+
+        <div class="nb-toolbar" id="nb-toolbar">
+          <button data-cmd="h1" title="一级标题">H1</button>
+          <button data-cmd="h2" title="二级标题">H2</button>
+          <button data-cmd="h3" title="三级标题">H3</button>
+          <button data-cmd="p" title="正文">正文</button>
+          <span class="nb-sep"></span>
+          <button data-cmd="bullet" title="无序列表">• 列表</button>
+          <button data-cmd="ordered" title="有序列表">1. 列表</button>
+          <button data-cmd="task" title="待办清单">☑ 待办</button>
+          <button data-cmd="quote" title="把当前段落变成引用段落（不是插入引用卡片）">❝ 引用段落</button>
+          <button data-cmd="code" title="代码块">&lt;/&gt; 代码</button>
+          <span class="nb-sep"></span>
+          <button data-cmd="bold" title="加粗"><b>B</b></button>
+          <button data-cmd="italic" title="斜体"><i>I</i></button>
+          <button data-cmd="strike" title="删除线"><s>S</s></button>
+          <span class="nb-sep"></span>
+          <button data-cmd="ref" class="accent" title="插入标注/活页纸引用块">＋ 引用块</button>
+        </div>
+
+        <div class="nb-editor-wrap">
+          <div id="nb-editor" class="nb-editor" hidden></div>
+          <div id="nb-empty" class="nb-empty">
+            <div class="nb-empty-title">独立笔记本</div>
+            <p>左侧选一本，或点「新建」。引用块只存指针：课本标注/活页纸一改，这里跟着变；源删了显示「已失效」，不会留下过期副本。</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 引用抽屉 -->
+    <div id="ref-panel" class="nb-drawer" hidden>
+      <div class="nb-drawer-head">
+        <span class="nb-drawer-title">插入引用</span>
+        <select id="ref-book" title="选择课本"></select>
+        <select id="ref-kind" title="引用类型">
+          <option value="annotation">课本标注</option>
+          <option value="sheet">活页纸</option>
+        </select>
+        <input id="ref-search" placeholder="过滤关键词" />
+        <button id="ref-close">关闭</button>
+      </div>
+      <ul id="ref-items" class="nb-drawer-list"></ul>
+      <div id="ref-hint" class="nb-drawer-hint">选一条即可插入到光标处</div>
+    </div>
+
+    <div id="nb-toast" class="nb-toast" hidden></div>
+
+    <script src="/web/vendor/notebook-editor.js"></script>
+    <!-- DS v2 共享交互层（零依赖，渐进增强） -->
+    <script src="/web/ui.js" defer></script>
+    <script src="/web/notebooks.js"></script>
+  </body>
+</html>

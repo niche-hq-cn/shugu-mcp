@@ -1,0 +1,539 @@
+/**
+ * 活页纸样式（D13）
+ * 层级：#sheet-layer 铺满 page-wrap，pointer-events 仅卡片可点
+ * 四态：.is-collapsed 纸舌 / .is-pulled 卡片，宽度与位移全部走 transition
+ */
+.sheet-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 30;
+  font-size: var(--f-lg);
+  line-height: 1.6;
+  color: var(--ink, #2c2a26);
+}
+
+.sheet {
+  position: absolute;
+  pointer-events: auto;
+  transform: var(--drag, translate(0, 0));
+  transition: width 180ms ease, right 180ms ease, top 180ms ease,
+    box-shadow 180ms ease, background 180ms ease, transform 200ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  border: 1px solid var(--line, #ddd8c8);
+  background: var(--paper, #fffdf8);
+  box-shadow: 0 6px 18px rgba(96, 84, 58, 0.16);
+  overflow: hidden;
+}
+
+/* ---------- 收纳态：书页右缘的一枚纸舌 ---------- */
+.sheet.is-collapsed {
+  right: 2px;
+  top: calc(26px + var(--i, 0) * 58px);
+  width: 26px;
+  height: 54px;
+  border-radius: 3px 0 0 3px;
+  writing-mode: vertical-rl;
+  background: linear-gradient(180deg, #fdf6e3, #f6ecd2);
+  cursor: pointer;
+}
+
+.sheet.is-collapsed .sheet-head {
+  padding: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 0;
+  background: none;
+}
+
+.sheet.is-collapsed .sheet-tag {
+  font-size: var(--f-xs);
+  letter-spacing: 1px;
+  color: #7a6540;
+  white-space: nowrap;
+}
+
+.sheet.is-collapsed .sheet-title,
+.sheet.is-collapsed .sheet-body,
+.sheet.is-collapsed .sheet-close,
+.sheet.is-collapsed .sheet-switch {
+  display: none;
+}
+
+.sheet.is-collapsed:hover {
+  width: 30px;
+  background: #fdf0cd;
+  box-shadow: -2px 4px 14px rgba(96, 84, 58, 0.24);
+}
+
+/* ---------- 抽出态：滑出的卡片 ---------- */
+.sheet.is-pulled {
+  right: 14px;
+  top: 34px;
+  width: min(420px, calc(100% - 34px));
+  max-height: calc(100% - 60px);
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 18px 44px rgba(76, 62, 38, 0.28);
+}
+
+.sheet.is-pulled .sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-bottom: 1px dashed var(--line, #ddd8c8);
+  background: linear-gradient(180deg, #fdf7e6, #f9f1da);
+  cursor: grab;
+  user-select: none;
+}
+
+.sheet.is-dragging .sheet-head { cursor: grabbing; }
+
+.sheet.is-pulled .sheet-tag {
+  font-size: var(--f-xs);
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(176, 109, 16, 0.14);
+  color: #96590c;
+  white-space: nowrap;
+}
+
+.sheet.is-pulled .sheet-title {
+  flex: 1 1 auto;
+  font-size: var(--f-base);
+  color: var(--ink-soft, #5a554c);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheet-switch { display: inline-flex; align-items: center; gap: 2px; }
+
+.sheet-nav,
+.sheet-close {
+  font: inherit;
+  font-size: var(--f-xs);
+  line-height: 1;
+  padding: 3px 6px;
+  border: 1px solid var(--line, #ddd8c8);
+  border-radius: 3px;
+  background: #fff;
+  color: var(--ink-soft, #5a554c);
+  cursor: pointer;
+}
+
+.sheet-nav:hover,
+.sheet-close:hover { background: #fdf0cd; color: #7a5010; }
+
+.sheet-idx { font-size: var(--f-xs); color: var(--ink-faint, #8d8577); min-width: 26px; text-align: center; }
+
+.sheet-body {
+  padding: 8px 12px 12px;
+  overflow: auto;
+  flex: 1 1 auto;
+  overscroll-behavior: contain;
+}
+
+/* ---------- 块样式 ---------- */
+.sheet-body .sh-h { margin: 8px 0 4px; font-size: var(--f-lg); color: #7a5010; }
+.sheet-body .sh-p { margin: 4px 0; }
+.sheet-body .sh-muted { color: var(--ink-faint, #8d8577); font-size: var(--f-base); }
+.sheet-body .sh-list { margin: 4px 0 4px 18px; padding: 0; }
+.sheet-body .sh-list li { margin: 2px 0; }
+.sheet-body .sh-task { margin: 4px 0; padding: 0; list-style: none; }
+.sheet-body .sh-task li { display: flex; gap: 6px; align-items: baseline; }
+.sheet-body .sh-task .sh-box {
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--line, #ddd8c8);
+  border-radius: 2px;
+  font-size: 10px;
+  line-height: 12px;
+  text-align: center;
+  color: #96590c;
+}
+.sheet-body .sh-task li.is-done { color: var(--ink-faint, #8d8577); text-decoration: line-through; }
+
+.sheet-body .sh-table-wrap { overflow-x: auto; margin: 6px 0; }
+.sheet-body .sh-table { border-collapse: collapse; width: 100%; font-size: var(--f-base); }
+.sheet-body .sh-table th,
+.sheet-body .sh-table td {
+  border: 1px solid var(--line-soft, #ebe5d6);
+  padding: 3px 6px;
+  text-align: left;
+  vertical-align: top;
+}
+.sheet-body .sh-table th { background: #faf4e4; font-weight: 600; }
+
+.sheet-body .sh-quote { margin: 6px 0; padding: 4px 0 4px 8px; border-left: 2px solid #d8bd8a; }
+.sheet-body .sh-quote blockquote { margin: 0; font-style: italic; color: var(--ink-soft, #5a554c); }
+.sheet-body .sh-src { margin-top: 2px; font-size: var(--f-xs); color: var(--ink-faint, #8d8577); }
+
+.sheet-body .sh-code {
+  margin: 6px 0;
+  padding: 6px 8px;
+  background: #f7f2e3;
+  border-radius: 3px;
+  font-size: 12px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+}
+
+.sheet-body .sh-media { margin: 6px 0; }
+.sheet-body .sh-media img { max-width: 100%; border-radius: 3px; display: block; }
+.sheet-body .sh-media audio { width: 100%; }
+.sheet-body .sh-cap { margin-top: 2px; font-size: var(--f-xs); color: var(--ink-faint, #8d8577); }
+.sheet-body .sh-embed a { color: #96590c; }
+.sheet-body .sh-latex { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+.sheet-body .sh-empty { margin: 6px 0; color: var(--ink-faint, #8d8577); font-size: var(--f-base); }
+
+/* 窄屏（<640px）时卡片改为从底部抽出，避免盖满整页 */
+@media (max-width: 640px) {
+  .sheet.is-pulled {
+    right: 8px;
+    left: 8px;
+    top: auto;
+    bottom: 10px;
+    width: auto;
+    max-height: 46%;
+  }
+}
+
+/* =================================================================== */
+/* 活页纸 v2（2026-11-28）                                              */
+/* 变更要点：                                                            */
+/*  1) 抽出态不再浮层压书页，改为「书页缩半宽 + 活页纸满页并排」           */
+/*  2) 纸面加横向书写栅格（28px 一行），文字落在线上                       */
+/*  3) 收纳态纸舌外凸到书页右缘之外，成为可点书签                         */
+/*  4) 新增可编辑态（TipTap）与保存状态提示样式                           */
+/* 说明：本段在 v1 之后追加，用更具体选择器覆盖旧抽出态/收纳态            */
+/* =================================================================== */
+
+/* ---------- 抽出态：与书页等高同宽的并排第二页 ---------- */
+@media (min-width: 641px) {
+  .sheet.is-pulled {
+    left: calc(100% + var(--dual-gap, 18px));
+    right: auto;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    border-radius: 3px;
+    background-color: var(--paper, #fffdf8);
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 27px,
+      rgba(122, 101, 64, 0.14) 27px,
+      rgba(122, 101, 64, 0.14) 28px
+    );
+    background-position: 0 0;
+    box-shadow: 0 10px 28px rgba(96, 84, 58, 0.16), 0 1px 0 #fff inset;
+    animation: sheet-page-in 220ms ease;
+  }
+
+  .sheet.is-pulled .sheet-head { cursor: default; }
+
+  .sheet.is-pulled .sheet-body {
+    padding: 12px 20px 26px;
+    font-size: var(--f-lg);
+    line-height: 28px;
+  }
+
+  /* 横线栅格：正文行高与栅格同步，文字压在线上 */
+  .sheet.is-pulled .sheet-body .sh-p,
+  .sheet.is-pulled .sheet-body .sh-list li,
+  .sheet.is-pulled .sheet-body .sh-task li,
+  .sheet.is-pulled .sheet-body .sh-h { line-height: 28px; }
+
+  .sheet.is-pulled .sheet-body .sh-p { margin: 0; }
+  .sheet.is-pulled .sheet-body .sh-h { margin: 14px 0 0; font-size: 14px; }
+  .sheet.is-pulled .sheet-body .sh-list,
+  .sheet.is-pulled .sheet-body .sh-task { margin: 0; }
+  .sheet.is-pulled .sheet-body .sh-quote { margin: 8px 0; }
+}
+
+@keyframes sheet-page-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ---------- 收纳态：外凸书签式纸舌 ---------- */
+.sheet.is-collapsed {
+  right: calc(-1 * var(--tab-w, 36px));
+  top: calc(30px + var(--i, 0) * 70px);
+  width: var(--tab-w, 36px);
+  height: 96px;
+  border-radius: 0 4px 4px 0;
+  border-left: 0;
+  writing-mode: vertical-rl;
+  background: linear-gradient(180deg, #f9e6bd, #e6cb92);
+  box-shadow: 3px 5px 16px rgba(96, 84, 58, 0.3);
+}
+
+.sheet.is-collapsed:hover {
+  width: calc(var(--tab-w, 36px) + 4px);
+  background: #fdf0cd;
+}
+
+.sheet.is-collapsed .sheet-tag {
+  /* P3：页舌上以纸名为主，模板名退到 tooltip，避免同页多张都只剩「白纸」 */
+  display: none;
+}
+
+/* P3：页舌文字＝纸名（title 为空时是「第N张」），过长沿纸舌方向省略 */
+.sheet.is-collapsed .sheet-title {
+  display: block;
+  max-height: 100%;
+  max-width: 100%;
+  padding: 6px 0;
+  box-sizing: border-box;
+  font-size: var(--f-base);
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: #5d4720;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  cursor: text;
+}
+
+/* ---------- 纸头工具（标题编辑 / ＋纸 / 删除） ---------- */
+.sheet-tools { display: inline-flex; align-items: center; gap: 4px; }
+
+.sheet-tool {
+  font: inherit;
+  font-size: var(--f-xs);
+  line-height: 1;
+  padding: 3px 7px;
+  border: 1px solid var(--line, #ddd8c8);
+  border-radius: 3px;
+  background: #fff;
+  color: var(--ink-soft, #5a554c);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sheet-tool:hover { background: #fdf0cd; color: #7a5010; }
+.sheet-tool.is-danger:hover { background: #fdecea; border-color: #e8b4ae; color: #b3261e; }
+
+.sheet-save {
+  font-size: var(--f-xs);
+  color: var(--ink-faint, #8d8577);
+  min-width: 46px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.sheet-save[data-state="dirty"] { color: #b06d10; }
+.sheet-save[data-state="saving"] { color: #7a6540; }
+.sheet-save[data-state="error"] { color: #b3261e; }
+
+/* ---------- 可编辑态：TipTap 正文排版 ---------- */
+.sheet-body.is-editing { overflow: auto; }
+
+.sheet-body .nb-prose {
+  outline: none;
+  min-height: 100%;
+  font-size: var(--f-lg);
+  line-height: 28px;
+  color: var(--ink, #2c2a26);
+}
+
+.sheet-body .nb-prose p { margin: 0; line-height: 28px; }
+.sheet-body .nb-prose h1,
+.sheet-body .nb-prose h2,
+.sheet-body .nb-prose h3 {
+  margin: 14px 0 0;
+  line-height: 28px;
+  font-size: 14px;
+  color: #7a5010;
+}
+.sheet-body .nb-prose ul,
+.sheet-body .nb-prose ol { margin: 0; padding-left: 22px; }
+.sheet-body .nb-prose li { line-height: 28px; }
+.sheet-body .nb-prose ul[data-type="taskList"] { list-style: none; padding-left: 4px; }
+.sheet-body .nb-prose blockquote {
+  margin: 8px 0;
+  padding-left: 8px;
+  border-left: 2px solid #d8bd8a;
+  color: var(--ink-soft, #5a554c);
+}
+.sheet-body .nb-prose pre {
+  margin: 8px 0;
+  padding: 6px 8px;
+  background: #f7f2e3;
+  border-radius: 3px;
+  font-size: 12px;
+  overflow-x: auto;
+}
+.sheet-body .nb-prose code { font-family: ui-monospace, Consolas, monospace; }
+
+.sheet-body .nb-prose table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 8px 0;
+  font-size: var(--f-base);
+  table-layout: fixed;
+}
+.sheet-body .nb-prose th,
+.sheet-body .nb-prose td {
+  border: 1px solid var(--line-soft, #ebe5d6);
+  padding: 3px 6px;
+  vertical-align: top;
+  line-height: 22px;
+}
+.sheet-body .nb-prose th { background: #faf4e4; font-weight: 600; }
+.sheet-body .nb-prose .selectedCell { background: #fdf0cd; }
+
+.sheet-body .nb-prose p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: #b3ab9c;
+  pointer-events: none;
+}
+
+/* 原始块（图片/音频/嵌入/公式）在编辑态下的占位样式 */
+.sheet-body .nb-prose [data-raw-block] {
+  margin: 8px 0;
+  border: 1px dashed var(--line, #ddd8c8);
+  border-radius: 3px;
+  padding: 6px 8px;
+  font-size: var(--f-xs);
+  color: var(--ink-faint, #8d8577);
+}
+
+/* ---------- 抽出态：组合居中 & 其余纸舌改从左缘伸出 ---------- */
+/* --dual-shift 由 reader.js 按「半宽书页 + 缝宽」算出，负值即左移半个纸宽 */
+body.sheet-pulled .page-wrap {
+  transform: translateX(var(--dual-shift, 0px));
+  transition: transform 180ms ease;
+}
+
+/* 抽出时并排位已被占用，未抽出的纸舌改从书页左缘外凸，避免压住活页纸 */
+body.sheet-pulled .sheet.is-collapsed {
+  right: auto;
+  left: calc(-1 * var(--tab-w, 36px));
+  border-radius: 4px 0 0 4px;
+  border-left: 1px solid var(--line, #ddd8c8);
+  border-right: 0;
+  box-shadow: -3px 5px 16px rgba(96, 84, 58, 0.3);
+}
+
+
+/* ================================================================== */
+/* 活页纸 v2 交互件（2026-11-28）                                      */
+/* 纸头：保存状态 + ＋纸 + 改名；纸身：TipTap 编辑容器                  */
+/* ================================================================== */
+
+.sheet-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.sheet-save {
+  font-size: var(--f-xs);
+  color: var(--ink-faint, #8d8577);
+  min-width: 0;
+  white-space: nowrap;
+}
+.sheet-save[data-state="dirty"] { color: #a06a1c; }
+.sheet-save[data-state="saving"] { color: #a06a1c; }
+.sheet-save[data-state="saved"] { color: #4b7a3f; }
+.sheet-save[data-state="error"] { color: #b3382e; font-weight: 600; }
+
+/* 标题就地改名：输入框贴合纸头排版 */
+.sheet-title-input {
+  width: 12em;
+  max-width: 100%;
+  font: inherit;
+  color: inherit;
+  background: #fffdf6;
+  border: 1px solid #d8bd8a;
+  border-radius: 3px;
+  padding: 1px 4px;
+  outline: none;
+}
+.sheet-title-input:focus { border-color: #b8862d; box-shadow: 0 0 0 2px rgba(184, 134, 45, 0.15); }
+
+/* 编辑态纸身：去掉只读内边距，交给编辑器自己排版 */
+body.sheet-pulled .sheet-body.is-editing {
+  padding: 0;
+  background: #fffdf6;
+  overflow: auto;
+}
+body.sheet-pulled .sheet-body-inner {
+  min-height: 100%;
+  padding: 20px 24px 28px;
+  box-sizing: border-box;
+}
+body.sheet-pulled .sheet-body-inner .nb-prose:focus { outline: none; }
+
+/* 顶栏「＋活页纸」按钮禁用态 */
+#sheet-new:disabled { opacity: 0.6; cursor: progress; }
+
+/* ================================================================== */
+/* P3 活页纸命名（2026-12-01）：纸舌浮层改名 + 右键菜单                 */
+/* ================================================================== */
+
+/* 收纳态纸舌双击改名：纸舌只有 36px 宽，输入框以浮层贴其左侧展开 */
+.sheet-tab-input {
+  position: fixed;
+  z-index: 300;
+  height: 26px;
+  font-size: var(--f-base);
+  line-height: 1.4;
+  padding: 2px 6px;
+  border: 1px solid #b8862d;
+  border-radius: 3px;
+  background: #fffdf6;
+  color: var(--ink, #2c2a26);
+  box-shadow: 0 6px 18px rgba(96, 84, 58, 0.24);
+  outline: none;
+}
+
+/* 纸舌 / 纸头右键菜单 */
+.sheet-menu {
+  position: fixed;
+  z-index: 320;
+  min-width: 116px;
+  padding: 4px;
+  border: 1px solid var(--line, #ddd8c8);
+  border-radius: 4px;
+  background: #fffdf8;
+  box-shadow: 0 10px 28px rgba(76, 62, 38, 0.24);
+  font-size: var(--f-base);
+}
+
+.sheet-menu button {
+  display: block;
+  width: 100%;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  font: inherit;
+  color: var(--ink, #2c2a26);
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sheet-menu button:hover:not(:disabled) { background: #fdf0cd; color: #7a5010; }
+.sheet-menu button:disabled { color: #b9b1a1; cursor: default; }
+.sheet-menu button.is-danger { color: #b3261e; }
+.sheet-menu button.is-danger:hover:not(:disabled) { background: #fdecea; color: #b3261e; }
+.sheet-menu-sep { height: 1px; margin: 4px 2px; background: var(--line-soft, #ebe5d6); }
+
+/* 抽出态纸头标题：双击可就地改名 */
+.sheet.is-pulled .sheet-title { cursor: text; }
+.sheet.is-pulled .sheet-title:hover { color: #7a5010; text-decoration: underline dotted; }

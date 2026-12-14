@@ -1,0 +1,572 @@
+/* 书蛊 · 独立笔记本（P6 前端）—— 延续阅读器的纸感基调 */
+
+/* [hidden] 兜底：本文件里 .nb-drawer / .nb-editor 等都写了 display:flex，
+   会盖掉浏览器默认的 [hidden]{display:none}，导致 hidden 属性失效（抽屉关不掉）。 */
+[hidden] {
+  display: none !important;
+}
+
+body.nb-body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ---------- 顶栏 ---------- */
+
+.nb-topbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 7px 14px;
+  background: rgba(255, 253, 248, 0.94);
+  border-bottom: 1px solid var(--line);
+  flex: 0 0 auto;
+  z-index: 10;
+}
+
+.nb-back {
+  color: var(--ink-soft);
+  text-decoration: none;
+  font-size: var(--f-base);
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fdfbf5;
+}
+
+.nb-back:hover {
+  border-color: #c8bfa6;
+  color: var(--ink);
+}
+
+.nb-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding-right: 10px;
+  border-right: 1px solid var(--line-soft);
+}
+
+.nb-brand .mark {
+  font-family: var(--serif);
+  font-size: 16px;
+  letter-spacing: 1.5px;
+  color: #4a3f2a;
+}
+
+.nb-brand .sub {
+  font-size: var(--f-xs);
+  color: var(--ink-faint);
+}
+
+.nb-top-acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+button.primary {
+  background: #4a3f2a;
+  color: #fdfbf5;
+  border-color: #4a3f2a;
+}
+
+button.primary:hover {
+  background: #5a4d34;
+}
+
+button.accent {
+  border-color: #b06d10;
+  color: #8a5307;
+  background: #fffaf0;
+}
+
+.nb-status {
+  font-size: var(--f-sm);
+  color: var(--ink-faint);
+  min-width: 76px;
+  text-align: right;
+}
+
+.nb-status.is-dirty {
+  color: var(--amber);
+}
+
+.nb-status.is-ok {
+  color: var(--ink-green);
+}
+
+.nb-status.is-error {
+  color: var(--dot-l3);
+}
+
+/* ---------- 主体两栏 ---------- */
+
+.nb-main {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr);
+  min-height: 0;
+}
+
+.nb-side {
+  border-right: 1px solid var(--line);
+  background: rgba(255, 253, 248, 0.6);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.nb-side-head {
+  padding: 10px 12px 6px;
+  font-size: var(--f-sm);
+  letter-spacing: 0.5px;
+  color: var(--ink-faint);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.nb-dim {
+  color: var(--ink-faint);
+  opacity: 0.75;
+}
+
+.nb-items {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  overflow: auto;
+  flex: 1 1 auto;
+}
+
+.nb-items li {
+  padding: 7px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.nb-items li:hover {
+  background: #f7f2e6;
+  border-color: var(--line-soft);
+}
+
+.nb-items li.is-active {
+  background: #fff6e3;
+  border-color: #e2cf9f;
+}
+
+.nb-items .nb-item-title {
+  font-size: var(--f-md);
+  color: var(--ink);
+  line-height: 1.35;
+  word-break: break-all;
+}
+
+.nb-items .nb-item-meta {
+  margin-top: 2px;
+  font-size: var(--f-2xs);
+  color: var(--ink-faint);
+}
+
+.nb-list-empty {
+  padding: 16px 12px;
+  font-size: var(--f-sm);
+  color: var(--ink-faint);
+}
+
+/* ---------- 编辑区 ---------- */
+
+.nb-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.nb-pane-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--line-soft);
+  background: rgba(255, 253, 248, 0.7);
+}
+
+.nb-title {
+  flex: 1 1 auto;
+  font-family: var(--serif);
+  font-size: 16px;
+  color: var(--ink);
+  background: transparent;
+  border: none;
+  border-bottom: 1px dashed transparent;
+  padding: 3px 2px;
+}
+
+.nb-title:focus {
+  outline: none;
+  border-bottom-color: var(--line);
+}
+
+.nb-pane-acts {
+  display: flex;
+  gap: 6px;
+}
+
+.nb-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--line-soft);
+  flex-wrap: wrap;
+}
+
+.nb-toolbar button {
+  padding: 3px 8px;
+  font-size: var(--f-base);
+}
+
+.nb-toolbar button.is-active {
+  background: #f0e6cc;
+  border-color: #d9c79a;
+}
+
+.nb-sep {
+  width: 1px;
+  height: 15px;
+  background: var(--line);
+  margin: 0 4px;
+}
+
+.nb-editor-wrap {
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 22px 0 60px;
+  display: flex;
+  justify-content: center;
+}
+
+.nb-editor {
+  width: min(780px, calc(100% - 40px));
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 6px 22px rgba(90, 80, 60, 0.07);
+  padding: 26px 30px 40px;
+  min-height: 420px;
+}
+
+.nb-empty {
+  margin: 40px auto;
+  max-width: 520px;
+  color: var(--ink-soft);
+  font-size: var(--f-md);
+  line-height: 1.75;
+}
+
+.nb-empty-title {
+  font-family: var(--serif);
+  font-size: 15px;
+  color: #4a3f2a;
+  margin-bottom: 6px;
+}
+
+/* ---------- TipTap 正文 ---------- */
+
+.nb-prose {
+  font-family: var(--serif);
+  font-size: 14.5px;
+  line-height: 1.85;
+  color: var(--ink);
+  outline: none;
+}
+
+.nb-prose > * + * {
+  margin-top: 0.55em;
+}
+
+.nb-prose h1 {
+  font-size: 21px;
+  margin: 0.9em 0 0.35em;
+}
+
+.nb-prose h2 {
+  font-size: 17.5px;
+  margin: 0.85em 0 0.3em;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.nb-prose h3 {
+  font-size: 15.5px;
+  margin: 0.75em 0 0.25em;
+  color: var(--ochre);
+}
+
+.nb-prose p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--ink-faint);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+.nb-prose ul,
+.nb-prose ol {
+  padding-left: 1.5em;
+}
+
+.nb-prose blockquote {
+  margin: 0.6em 0;
+  padding: 6px 12px;
+  border-left: 3px solid #d9c79a;
+  background: #fdf8ec;
+  color: var(--ink-soft);
+}
+
+.nb-prose pre {
+  background: #f4efe2;
+  border: 1px solid var(--line-soft);
+  border-radius: 6px;
+  padding: 10px 12px;
+  overflow: auto;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 12.5px;
+}
+
+.nb-prose ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0.2em;
+}
+
+.nb-prose ul[data-type="taskList"] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.nb-prose ul[data-type="taskList"] li > label {
+  margin-top: 4px;
+}
+
+/* 编辑态下的引用块（NodeView 由 JS 渲染，这里给基础占位样式） */
+.nb-editor [data-nb-ref] {
+  margin: 0.7em 0;
+}
+
+/* ---------- 引用卡片 ---------- */
+
+.nb-ref-card {
+  border: 1px solid #e2d6b4;
+  border-left: 3px solid var(--amber);
+  border-radius: 6px;
+  background: #fffdf4;
+  padding: 8px 11px 9px;
+  font-family: var(--sans);
+}
+
+.nb-ref-card.is-invalid {
+  border-color: #e2c3c3;
+  border-left-color: var(--dot-l3);
+  background: #fdf5f5;
+}
+
+.nb-ref-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--f-xs);
+  color: var(--ink-faint);
+}
+
+.nb-ref-badge {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #f1e6c9;
+  color: #7d5a13;
+  font-size: var(--f-2xs);
+}
+
+.nb-ref-card.is-invalid .nb-ref-badge {
+  background: #f3dede;
+  color: #8f2f2f;
+}
+
+.nb-ref-meta {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nb-ref-jump {
+  padding: 2px 7px;
+  font-size: var(--f-xs);
+}
+
+.nb-ref-body {
+  margin-top: 5px;
+  font-family: var(--serif);
+  font-size: var(--f-lg);
+  line-height: 1.7;
+  color: var(--ink);
+  white-space: pre-wrap;
+}
+
+.nb-ref-card.is-invalid .nb-ref-body {
+  color: var(--ink-faint);
+  font-family: var(--sans);
+  font-size: var(--f-sm);
+}
+
+/* ---------- 不支持的块 ---------- */
+
+.nb-raw-block {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  background: #f9f6ee;
+  padding: 8px 11px;
+  font-family: var(--sans);
+}
+
+.nb-raw-badge {
+  font-size: var(--f-2xs);
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #ece4d2;
+  color: var(--ochre);
+}
+
+.nb-raw-hint {
+  font-size: var(--f-xs);
+  color: var(--ink-faint);
+}
+
+.nb-raw-preview {
+  flex-basis: 100%;
+  font-size: var(--f-xs);
+  color: var(--ink-faint);
+  word-break: break-all;
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+/* ---------- 引用抽屉 ---------- */
+
+.nb-drawer {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  width: min(460px, calc(100% - 32px));
+  max-height: 64vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 14px 40px rgba(70, 60, 40, 0.18);
+  z-index: 40;
+}
+
+.nb-drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--line-soft);
+  flex-wrap: wrap;
+}
+
+.nb-drawer-title {
+  font-size: var(--f-md);
+  color: var(--ink);
+}
+
+.nb-drawer-head select,
+.nb-drawer-head input {
+  font-size: var(--f-sm);
+  padding: 3px 6px;
+}
+
+.nb-drawer-head input {
+  flex: 1 1 90px;
+  min-width: 80px;
+}
+
+.nb-drawer-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  overflow: auto;
+  flex: 1 1 auto;
+}
+
+.nb-drawer-list li {
+  padding: 7px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  font-size: var(--f-base);
+  line-height: 1.55;
+}
+
+.nb-drawer-list li:hover {
+  background: #fff6e3;
+  border-color: #e2cf9f;
+}
+
+.nb-drawer-list .ref-item-meta {
+  font-size: var(--f-2xs);
+  color: var(--ink-faint);
+  margin-bottom: 2px;
+}
+
+.nb-drawer-list .ref-item-text {
+  color: var(--ink-soft);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.nb-drawer-hint {
+  padding: 7px 11px;
+  border-top: 1px solid var(--line-soft);
+  font-size: var(--f-xs);
+  color: var(--ink-faint);
+}
+
+/* ---------- toast ---------- */
+
+.nb-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  background: rgba(44, 42, 38, 0.92);
+  color: #fdfbf5;
+  padding: 7px 14px;
+  border-radius: 16px;
+  font-size: var(--f-base);
+  z-index: 60;
+  max-width: 70vw;
+}
+
+/**
+ * 提示条级别：info（默认中性）/ warn（琥珀，非阻断提醒）/ error（砖红，真失败）
+ * P6 遗留②：此前只有 is-error 一种强调色，导致「保存成功但有提醒」也显示为红色。
+ */
+.nb-toast.is-warn {
+  background: rgba(122, 84, 18, 0.94);
+}
+
+.nb-toast.is-error {
+  background: rgba(140, 40, 40, 0.94);
+}

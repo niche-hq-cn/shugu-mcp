@@ -1,0 +1,1228 @@
+/* ============================================================================
+ * 书蛊 · 前端统一设计层 v2（DS v2）
+ * ----------------------------------------------------------------------------
+ * 定位：跨「阅读器 / 书架 / 笔记本」三页面的唯一视觉真相来源。
+ *   1) 设计令牌（颜色 / 圆角 / 间距 / 字号 / 阴影 / 动效）集中在此定义；
+ *   2) 共享外壳（顶栏、按钮族、chip、状态点、滚动条、焦点环）在此归一；
+ *   3) 新组件（提示气泡 ds-tip、快捷键面板 ds-sheet、空态 ds-empty、
+ *      骨架屏 ds-skeleton、悬浮提示 ds-kbd 等）在此提供，页面按需使用。
+ *
+ * 级联约定（重要，供后端/后续开发者遵守）：
+ *   - 本文件必须在各页面原样式（styles.css / library.css / notebooks.css /
+ *     sheets.css）之后引入，作为「覆盖层」生效；
+ *   - 页面样式只允许定义「页面私有」的令牌与规则，不得再重复定义本文件已
+ *     存在的通用令牌；
+ *   - 新增视觉规范一律先进本文件，页面不得另起炉灶。
+ *
+ * 兼容约定：
+ *   - 不改动任何由 JS 写入的内联几何值（canvas 宽高、--dual-shift、
+ *     --tab-w / --dual-gap / --i 等），因此本文件只做「外观对齐」，不影响
+ *     reader.js / sheets.js 的测量与排版逻辑；
+ *   - 保留旧令牌名（--ink-green / --amber / --ochre 等）作为别名，避免页面
+ *     样式大面积失配。
+ * ========================================================================== */
+
+/* ==========================================================================
+ * 0. 自定义字体（唯一字体资产入口）
+ * --------------------------------------------------------------------------
+ * 资产：web/fonts/LongCang-Regular.{woff2,ttf}（有字库龙藏体 / Long Cang）
+ * 来源：用户提供 LongCang-Regular.ttf（4.92MB），woff2 派生版 2.81MB 优先加载。
+ * 覆盖：GB2312 全部 6763 汉字实测零缺字（字形数 7017）；生僻字（如「龘」）由
+ *       令牌链后续兜底字体接续渲染。
+ * 字重：该字体仅 Regular(400)，故以 100 900 区间把全字重映射到同一文件，
+ *       避免浏览器合成伪粗体导致书法笔画糊边。
+ * 维护：换字体只需覆盖本目录两个同名文件，@font-face 与令牌均无需再改。
+ * ========================================================================== */
+@font-face {
+  font-family: "Long Cang";
+  src: url("/web/fonts/LongCang-Regular.woff2") format("woff2"),
+       url("/web/fonts/LongCang-Regular.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ==========================================================================
+ * 1. 设计令牌
+ * ========================================================================== */
+
+:root {
+  /* ---- 1.1 色板：纸 / 墨 / 线 ---------------------------------------- */
+  --paper: #fffdf8;          /* 纸面主色 */
+  --paper-2: #fffcf3;        /* 纸面次色（卡片/浮层） */
+  --paper-3: #fbf8ef;        /* 纸面深一档（工具条/底色块） */
+  --bg: #efece4;             /* 页面底色 */
+  --bg-2: #e6e1d4;           /* 页面底深一档 */
+  --bg-glow: #f7f4ec;        /* 顶部光晕 */
+
+  --ink: #2c2a26;            /* 主文字 */
+  --ink-soft: #5a554c;       /* 次要文字 */
+  --ink-faint: #8d8577;      /* 弱文字 / 说明 */
+  --ink-ghost: #a8a196;      /* 极弱文字 / 占位符 */
+
+  --line: #ddd8c8;           /* 常规描边 */
+  --line-soft: #ebe5d6;      /* 弱分隔线 */
+  --line-strong: #c8bfa6;    /* hover 描边 */
+
+  --brand: #4a3f2a;          /* 品牌字（书蛊） */
+
+  /* ---- 1.2 语义色 ---------------------------------------------------- */
+  --accent: #2f6b4f;         /* 主操作色：松绿（与纸感共存的最佳冷色） */
+  --accent-strong: #275a42;  /* 主操作 hover */
+  --accent-soft: #eef4ef;    /* 主操作浅底 */
+  --accent-line: #c1d8ca;    /* 主操作描边 */
+
+  --warm: #b9772a;           /* 次操作 / 提示：琥珀 */
+  --warm-soft: #fbf1d8;
+  --warm-line: #e2c895;
+  --warm-ink: #6b5320;
+
+  --danger: #a33d2d;         /* 危险 / 拒收 */
+  --danger-soft: #fbeee9;
+  --danger-line: #e0c4c0;
+
+  /* ---- 1.3 旧令牌别名（页面既有样式依赖，勿删） ---------------------- */
+  --ink-green: #2f6b4f;
+  --ochre: #8a6a3a;
+  --amber: #b9772a;
+
+  /* 打点色板（D16）：L1 灰 / L2 深蓝 / L3 红 + 自由配色 */
+  --dot-l1: #9ea6b3;
+  --dot-l2: #1a3a6b;
+  --dot-l3: #b4232a;
+  --dot-deepblue: #1a3a6b;
+  --dot-red: #b4232a;
+  --dot-green: #1f6b4a;
+  --dot-purple: #6b3fa0;
+
+  /* ---- 1.4 字体 ------------------------------------------------------ */
+  /* 2026-11-30 全局字体切换：正文（serif）与界面（sans）统一采用「有字库龙藏体」，
+     等宽（mono）保留原等宽链（代码/数字场景辨识度优先，不做替换）。 */
+  --serif: "Long Cang", "有字库龙藏体", "Noto Serif SC", "Songti SC", "SimSun", Georgia, serif;
+  --sans: "Long Cang", "有字库龙藏体", system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+  --mono: "JetBrains Mono", "Cascadia Code", Consolas, "Courier New", monospace;
+
+  /* ---- 1.4.1 字号基准偏移 ------------------------------------------- */
+  /* 龙藏体（Long Cang）笔画细、字面小，原 10.5~12.5px 在 1x DPR 下偏糊。
+     全站小字统一叠加 --f-bump（默认 1px），改一处即可整体再放大/回收。 */
+  --f-bump: 1px;
+
+  --f-2xs: calc(10.5px + var(--f-bump));
+  --f-xs: calc(11px + var(--f-bump));
+  --f-sm: calc(11.5px + var(--f-bump));
+  --f-base: calc(12px + var(--f-bump));
+  --f-md: calc(12.5px + var(--f-bump));
+  --f-lg: calc(13px + var(--f-bump));
+  --f-xl: calc(14px + var(--f-bump));
+  --f-2xl: calc(15px + var(--f-bump));
+  --f-3xl: calc(17px + var(--f-bump));
+  --f-4xl: calc(19px + var(--f-bump));
+
+  /* ---- 1.5 圆角 / 尺寸 / 间距 --------------------------------------- */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 10px;
+  --r-xl: 14px;
+  --r-pill: 999px;
+
+  --h-top: 48px;   /* 顶栏高度（三页面统一） */
+  --h-ctl: 28px;   /* 常规控件高度 */
+  --h-mini: 26px;  /* 小号控件高度 */
+
+  --s-1: 4px;
+  --s-2: 6px;
+  --s-3: 8px;
+  --s-4: 10px;
+  --s-5: 12px;
+  --s-6: 16px;
+  --s-7: 20px;
+  --s-8: 28px;
+
+  /* ---- 1.6 阴影 / 焦点环 --------------------------------------------- */
+  --sh-1: 0 1px 2px rgba(88, 74, 48, 0.06);
+  --sh-2: 0 4px 12px rgba(88, 74, 48, 0.09), 0 1px 2px rgba(88, 74, 48, 0.06);
+  --sh-3: 0 12px 30px rgba(78, 62, 34, 0.14), 0 2px 6px rgba(78, 62, 34, 0.06);
+  --sh-paper: 0 1px 1px rgba(80, 66, 40, 0.1), 0 10px 24px rgba(80, 66, 40, 0.13),
+    0 28px 56px rgba(80, 66, 40, 0.09);
+  --ring: 0 0 0 2px rgba(47, 107, 79, 0.3);
+  --ring-warm: 0 0 0 2px rgba(185, 119, 42, 0.28);
+
+  /* ---- 1.7 动效 ------------------------------------------------------ */
+  --d-1: 120ms;  /* 微反馈：hover / press */
+  --d-2: 180ms;  /* 常规过渡：开关、浮层出现 */
+  --d-3: 260ms;  /* 结构变化：抽屉、面板 */
+  --d-4: 420ms;  /* 入场：翻页、卡片浮现 */
+  --e-out: cubic-bezier(0.2, 0.7, 0.25, 1);
+  --e-spring: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  /* ---- 1.8 层级 ------------------------------------------------------ */
+  --z-top: 20;
+  --z-pop: 40;
+  --z-modal: 60;
+  --z-tip: 80;
+}
+
+/* ==========================================================================
+ * 2. 基础层：选中色 / 焦点环 / 滚动条 / 减弱动效
+ * ========================================================================== */
+
+::selection {
+  background: rgba(201, 162, 39, 0.26);
+  color: var(--ink);
+}
+
+/* 键盘可达性：统一焦点环，鼠标点击不出现 */
+:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+  border-color: var(--accent-line) !important;
+}
+
+/* 细滚动条：与纸感一致，避免系统灰条突兀 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(120, 96, 56, 0.22) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(120, 96, 56, 0.2);
+  border: 3px solid transparent;
+  background-clip: content-box;
+  border-radius: var(--r-pill);
+  transition: background var(--d-1) var(--e-out);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(120, 96, 56, 0.36);
+  background-clip: content-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ==========================================================================
+ * 3. 共享外壳：顶栏（阅读器 .topbar / 笔记本 .nb-topbar 归一）
+ * ========================================================================== */
+
+.topbar,
+.nb-topbar {
+  min-height: var(--h-top);
+  padding: 0 var(--s-5);
+  gap: var(--s-4);
+  background: rgba(255, 253, 248, 0.84);
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
+  backdrop-filter: saturate(1.1) blur(10px);
+  -webkit-backdrop-filter: saturate(1.1) blur(10px);
+  transition: box-shadow var(--d-2) var(--e-out), background var(--d-2) var(--e-out);
+}
+
+/* 内容滚动后顶栏加深（由 ui.js 写 data-scrolled） */
+.topbar[data-scrolled="1"],
+.nb-topbar[data-scrolled="1"] {
+  background: rgba(255, 253, 248, 0.96);
+  box-shadow: 0 1px 2px rgba(88, 74, 48, 0.06), 0 6px 16px rgba(88, 74, 48, 0.06);
+}
+
+/* 品牌：字号与字距统一，三页面同一观感 */
+.brand,
+.nb-brand {
+  gap: var(--s-3);
+  padding-right: var(--s-4);
+  border-right: 1px solid var(--line-soft);
+}
+
+.brand .mark,
+.nb-brand .mark {
+  font-family: var(--serif);
+  font-size: var(--f-3xl);
+  letter-spacing: 2px;
+  color: var(--brand);
+  line-height: 1;
+}
+
+.brand .sub,
+.nb-brand .sub {
+  font-size: var(--f-xs);
+  letter-spacing: 0.5px;
+  color: var(--ink-faint);
+}
+
+/* 分组之间用极淡的竖线分隔，替代靠间距「碰运气」的排布 */
+.acts,
+.field,
+.nav,
+.zoom {
+  gap: var(--s-3);
+}
+
+/* ==========================================================================
+ * 4. 控件族：按钮 / chip / 输入 / 开关 / 状态点
+ *    统一目标：高度 28、圆角 8、字号 12、同色系描边，杜绝「每个按钮一个样」
+ * ========================================================================== */
+
+.topbar button,
+.nb-topbar button,
+.topbar .chip,
+.nb-topbar .chip,
+.nb-back,
+.topbar select,
+.topbar input[type="number"],
+.nb-topbar select {
+  font-family: var(--sans);
+  font-size: var(--f-base);
+  line-height: 1;
+  color: var(--ink-soft);
+  background: #fdfbf5;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  transition: border-color var(--d-1) var(--e-out), background var(--d-1) var(--e-out),
+    color var(--d-1) var(--e-out), box-shadow var(--d-1) var(--e-out),
+    transform var(--d-1) var(--e-out);
+}
+
+.topbar button,
+.nb-topbar button,
+.topbar .chip,
+.nb-topbar .chip,
+.nb-back,
+.topbar select,
+.topbar input[type="number"],
+.nb-topbar select {
+  min-height: var(--h-ctl);
+  padding: 0 var(--s-4);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.topbar select,
+.topbar input[type="number"],
+.nb-topbar select {
+  min-height: var(--h-ctl);
+  padding: 0 var(--s-3);
+}
+
+.topbar button:hover,
+.nb-topbar button:hover,
+.topbar .chip:hover,
+.nb-topbar .chip:hover,
+.nb-back:hover,
+.topbar select:hover,
+.topbar input[type="number"]:hover,
+.nb-topbar select:hover {
+  border-color: var(--line-strong);
+  background: #fff;
+  color: var(--ink);
+}
+
+.topbar button:active,
+.nb-topbar button:active,
+.topbar .chip:active,
+.nb-topbar .chip:active,
+.nb-back:active {
+  transform: translateY(0.5px);
+  background: #f6f1e4;
+}
+
+.topbar button:disabled,
+.nb-topbar button:disabled {
+  opacity: 0.42;
+  cursor: default;
+  transform: none;
+}
+
+/* 小号按钮 */
+.topbar button.mini,
+.nb-topbar button.mini {
+  height: var(--h-mini);
+  min-height: var(--h-mini);
+  padding: 0 var(--s-3);
+  font-size: var(--f-sm);
+}
+
+.topbar button.icon {
+  width: 28px;
+  height: var(--h-ctl);
+  min-height: var(--h-ctl);
+  padding: 0;
+  font-size: var(--f-2xl);
+  line-height: 1;
+}
+
+/* 选中态：琥珀，与「书签/标记」语义一致 */
+.topbar button.mini.active,
+.topbar .chip.active,
+.nb-topbar .chip.active {
+  background: var(--warm-soft);
+  border-color: var(--warm-line);
+  color: var(--warm-ink);
+  font-weight: 600;
+}
+
+/* 主操作：松绿实心，全局唯一 */
+.chip.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 500;
+}
+
+.chip.primary:hover {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(47, 107, 79, 0.22);
+}
+
+/* 危险操作语义（删除/拒收） */
+.chip.danger {
+  color: var(--danger);
+  border-color: var(--danger-line);
+  background: var(--danger-soft);
+}
+
+.chip.danger:hover {
+  background: #f7e2dc;
+  border-color: #d1a9a2;
+  color: #8e3324;
+}
+
+/* 开关（.toggle）：与按钮同高同圆角 */
+.toggle {
+  min-height: var(--h-ctl);
+  padding: 0 var(--s-4);
+  gap: var(--s-2);
+  border-radius: var(--r-md);
+  font-size: var(--f-base);
+  background: #fdfbf5;
+  transition: border-color var(--d-1) var(--e-out), background var(--d-1) var(--e-out),
+    color var(--d-1) var(--e-out);
+}
+
+.toggle:has(input:checked) {
+  background: var(--warm-soft);
+  border-color: var(--warm-line);
+  color: var(--warm-ink);
+}
+
+/* 密度指示：加一个状态圆点，一眼判断是否超密 */
+.density-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: var(--h-ctl);
+  padding: 0 var(--s-4);
+  border-radius: var(--r-md);
+  font-size: var(--f-sm);
+  letter-spacing: 0.2px;
+}
+
+.density-chip::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px rgba(47, 107, 79, 0.14);
+  flex: 0 0 auto;
+}
+
+.density-chip[data-bad="1"]::before {
+  background: var(--danger);
+  box-shadow: 0 0 0 3px rgba(163, 61, 45, 0.16);
+  animation: ds-pulse 1.6s var(--e-out) infinite;
+}
+
+/* 连接状态：呼吸点，仅在线时呼吸（避免干扰） */
+.conn {
+  font-size: var(--f-sm);
+  gap: var(--s-2);
+  letter-spacing: 0.2px;
+}
+
+.conn i {
+  width: 7px;
+  height: 7px;
+  transition: background var(--d-2) var(--e-out), box-shadow var(--d-2) var(--e-out);
+}
+
+.conn[data-on="1"] i {
+  animation: ds-breathe 2.8s var(--e-out) infinite;
+}
+
+/* 导航 / 缩放：用小胶囊分组，元素顺序无关，故不拼接边框 */
+.nav,
+.zoom {
+  padding: 2px var(--s-2);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.nav button,
+.zoom button {
+  border-color: transparent;
+  background: transparent;
+}
+
+.nav button:hover,
+.zoom button:hover {
+  background: #fff;
+  border-color: var(--line);
+}
+
+.nav input[type="number"] {
+  width: 46px;
+  background: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.nav .total,
+.zoom-label {
+  font-size: var(--f-base);
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+ * 5. 阅读舞台与纸页
+ * ========================================================================== */
+
+.stage {
+  background: radial-gradient(120% 70% at 50% -10%, var(--bg-glow) 0%, transparent 62%),
+    linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+  transition: padding var(--d-3) var(--e-out);
+}
+
+/* 纸页：分层阴影 + 极细描边，让「一张纸」立在桌面上 */
+.page-wrap {
+  border-radius: 2px;
+  box-shadow: var(--sh-paper);
+  outline: 1px solid rgba(140, 120, 80, 0.12);
+  outline-offset: 0;
+  background: var(--paper);
+  will-change: transform, opacity;
+}
+
+/* 翻页动效：由 reader.js 在页码变化时加 .page-turn 触发（缩放重绘不触发） */
+.page-wrap.page-turn {
+  animation: ds-page-turn var(--d-4) var(--e-spring);
+}
+
+/* 拖入 PDF 的落点提示：虚框 + 呼吸，语义比纯遮罩更明确 */
+.drop-mask {
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  animation: ds-fade-in var(--d-2) var(--e-out);
+}
+
+.drop-mask::after {
+  content: "松开即可导入 PDF";
+  position: absolute;
+  inset: var(--s-8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed var(--warm-line);
+  border-radius: var(--r-xl);
+  color: var(--warm-ink);
+  font-size: var(--f-2xl);
+  letter-spacing: 1px;
+  background: rgba(255, 253, 248, 0.55);
+  pointer-events: none;
+}
+
+/* 载入提示：加一圈轻转的环 */
+.boot {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  font-size: var(--f-base);
+  color: var(--ink-faint);
+}
+
+.boot::before {
+  content: "";
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-strong);
+  border-top-color: var(--accent);
+  animation: ds-spin 720ms linear infinite;
+  flex: 0 0 auto;
+}
+
+/* ==========================================================================
+ * 6. 批注栏（rail）与批注卡（card）
+ * ========================================================================== */
+
+.rail {
+  background: rgba(251, 248, 239, 0.72);
+  border-left: 1px solid var(--line);
+}
+
+.rail-tools {
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-5);
+  background: rgba(251, 248, 239, 0.9);
+  border-bottom: 1px dashed var(--line);
+}
+
+.rail-pending {
+  font-size: var(--f-xs);
+  letter-spacing: 0.2px;
+}
+
+/* 批注卡：左侧内阴影做语义色条（不占布局，不会让文字抖动） */
+.rail .card {
+  border-radius: var(--r-md);
+  background: var(--paper-2);
+  border: 1px solid var(--line-soft);
+  box-shadow: var(--sh-1);
+  transition: border-color var(--d-1) var(--e-out), box-shadow var(--d-2) var(--e-out),
+    transform var(--d-1) var(--e-out), background var(--d-1) var(--e-out);
+  animation: ds-rise var(--d-3) var(--e-spring) both;
+}
+
+.rail .card:hover {
+  border-color: var(--line-strong);
+  background: #fffefb;
+  box-shadow: var(--sh-2);
+  transform: translateY(-1px);
+}
+
+/* 卡片入场错峰（最多 8 张，避免大量批注时延迟过长） */
+.rail .card:nth-child(1) { animation-delay: 0ms; }
+.rail .card:nth-child(2) { animation-delay: 18ms; }
+.rail .card:nth-child(3) { animation-delay: 36ms; }
+.rail .card:nth-child(4) { animation-delay: 54ms; }
+.rail .card:nth-child(5) { animation-delay: 72ms; }
+.rail .card:nth-child(6) { animation-delay: 90ms; }
+.rail .card:nth-child(7) { animation-delay: 108ms; }
+.rail .card:nth-child(8) { animation-delay: 120ms; }
+
+/* 状态徽标：统一胶囊，语义色收敛 */
+.rail .card .st-badge,
+.rail .tag {
+  border-radius: var(--r-pill);
+  font-size: var(--f-2xs);
+  letter-spacing: 0.4px;
+  padding: 1px 8px;
+}
+
+.rail .card .card-acts {
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+  padding-top: var(--s-2);
+  border-top: 1px dashed var(--line-soft);
+}
+
+.rail .card .card-acts button.mini {
+  height: var(--h-mini);
+  min-height: var(--h-mini);
+  padding: 0 var(--s-3);
+  font-size: var(--f-xs);
+}
+
+.rail .card .card-acts .act-accept:not(:disabled):hover {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.rail .card .card-acts .act-reject:not(:disabled):hover {
+  border-color: var(--danger-line);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* ==========================================================================
+ * 7. 浮层：就地悬浮卡（popover）
+ * ========================================================================== */
+
+.popover {
+  border-radius: var(--r-lg);
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  box-shadow: var(--sh-3);
+  animation: ds-pop-in var(--d-2) var(--e-spring);
+}
+
+.popover[hidden] {
+  display: none !important;
+}
+
+/* ==========================================================================
+ * 8. 书架（shelf / book-card）
+ * ========================================================================== */
+
+.shelf {
+  background: linear-gradient(180deg, rgba(251, 248, 239, 0.6), transparent 140px);
+}
+
+.book-card {
+  border-radius: var(--r-md);
+  transition: transform var(--d-2) var(--e-spring), box-shadow var(--d-2) var(--e-out),
+    border-color var(--d-2) var(--e-out);
+  animation: ds-rise var(--d-3) var(--e-spring) both;
+}
+
+.book-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--sh-2);
+  border-color: var(--line-strong);
+}
+
+.book-cover {
+  border-radius: var(--r-sm);
+  box-shadow: inset 0 0 0 1px rgba(140, 120, 80, 0.14), var(--sh-1);
+  transition: box-shadow var(--d-2) var(--e-out);
+}
+
+.book-card:hover .book-cover {
+  box-shadow: inset 0 0 0 1px rgba(140, 120, 80, 0.2), var(--sh-2);
+}
+
+/* ==========================================================================
+ * 9. 通用组件（新增，页面按需使用；类名统一 ds- 前缀）
+ * ========================================================================== */
+
+/* 9.1 空态 */
+.ds-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-3);
+  padding: var(--s-8) var(--s-6);
+  color: var(--ink-ghost);
+  font-size: var(--f-base);
+  text-align: center;
+  line-height: 1.8;
+}
+
+.ds-empty .ds-empty-title {
+  font-family: var(--serif);
+  font-size: var(--f-2xl);
+  color: var(--ink-faint);
+  letter-spacing: 0.5px;
+}
+
+/* 9.2 骨架屏 */
+.ds-skeleton {
+  border-radius: var(--r-sm);
+  background: linear-gradient(
+    90deg,
+    rgba(200, 191, 166, 0.16) 25%,
+    rgba(200, 191, 166, 0.3) 37%,
+    rgba(200, 191, 166, 0.16) 63%
+  );
+  background-size: 400% 100%;
+  animation: ds-shimmer 1.4s ease infinite;
+}
+
+/* 9.3 键帽 */
+.ds-kbd,
+kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  font-family: var(--sans);
+  font-size: var(--f-2xs);
+  color: var(--ink-soft);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: var(--r-sm);
+  line-height: 1;
+}
+
+/* 9.4 悬浮提示（由 ui.js 挂载，data-tip="文案"） */
+.ds-tip {
+  position: fixed;
+  z-index: var(--z-tip);
+  max-width: 260px;
+  padding: 5px 9px;
+  font-size: var(--f-sm);
+  line-height: 1.5;
+  color: #fdfbf5;
+  background: rgba(44, 42, 38, 0.94);
+  border-radius: var(--r-sm);
+  box-shadow: var(--sh-2);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(3px);
+  transition: opacity var(--d-1) var(--e-out), transform var(--d-1) var(--e-out);
+}
+
+.ds-tip[data-show="1"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* 9.5 轻提示（toast） */
+.ds-toast-host {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  z-index: var(--z-modal);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.ds-toast {
+  padding: 7px 14px;
+  font-size: var(--f-base);
+  color: #fdfbf5;
+  background: rgba(44, 42, 38, 0.94);
+  border-radius: var(--r-md);
+  box-shadow: var(--sh-3);
+  animation: ds-toast-in var(--d-2) var(--e-spring);
+}
+
+.ds-toast[data-leaving="1"] {
+  animation: ds-toast-out var(--d-2) var(--e-out) forwards;
+}
+
+/* 9.6 快捷键面板（data-shortcut-open 触发） */
+.ds-sheet-mask {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(44, 42, 38, 0.32);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  animation: ds-fade-in var(--d-2) var(--e-out);
+}
+
+.ds-sheet {
+  width: min(560px, calc(100vw - 48px));
+  max-height: 76vh;
+  overflow: auto;
+  padding: var(--s-6) var(--s-7);
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  box-shadow: var(--sh-3);
+  animation: ds-pop-in var(--d-2) var(--e-spring);
+}
+
+.ds-sheet h3 {
+  margin: 0 0 var(--s-4);
+  font-family: var(--serif);
+  font-size: var(--f-3xl);
+  font-weight: 500;
+  letter-spacing: 1px;
+  color: var(--brand);
+}
+
+.ds-sheet dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--s-3) var(--s-6);
+  margin: 0;
+  font-size: var(--f-md);
+}
+
+.ds-sheet dt {
+  color: var(--ink-soft);
+  align-self: center;
+}
+
+.ds-sheet dd {
+  margin: 0;
+  justify-self: end;
+  color: var(--ink-faint);
+  display: flex;
+  gap: var(--s-1);
+  align-items: center;
+}
+
+/* 9.7 入场工具类（配合 ui.js 的 IntersectionObserver） */
+.ds-reveal {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.ds-reveal[data-revealed="1"] {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--d-3) var(--e-out), transform var(--d-3) var(--e-out);
+}
+
+/* ==========================================================================
+ * 10. 响应式：窄屏时收紧顶栏，避免控件换行顶破
+ * ========================================================================== */
+
+@media (max-width: 1180px) {
+  .brand .sub,
+  .nb-brand .sub {
+    display: none;
+  }
+
+  .topbar,
+  .nb-topbar {
+    gap: var(--s-3);
+    padding: 0 var(--s-4);
+  }
+}
+
+@media (max-width: 980px) {
+  .acts .chip {
+    padding: 0 var(--s-3);
+  }
+
+  .rail {
+    min-width: 0;
+  }
+}
+
+/* ==========================================================================
+ * 11. 关键帧
+ * ========================================================================== */
+
+@keyframes ds-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ds-page-turn {
+  0% {
+    opacity: 0.55;
+    transform: translateY(4px) scale(0.997);
+  }
+  60% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ds-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ds-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ds-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ds-toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes ds-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ds-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 3px rgba(76, 138, 99, 0.16);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(76, 138, 99, 0.07);
+  }
+}
+
+@keyframes ds-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 3px rgba(163, 61, 45, 0.16);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(163, 61, 45, 0.06);
+  }
+}
+
+@keyframes ds-shimmer {
+  from {
+    background-position: 100% 50%;
+  }
+  to {
+    background-position: 0 50%;
+  }
+}
+
+/* ==========================================================================
+ * 12. 页面专项润色：活页纸（sheets.css）
+ * --------------------------------------------------------------------------
+ * 原则：只改「颜色 / 阴影 / 过渡」这类表现层属性，**不碰任何几何**
+ *      （width / top / transform 由 sheets.js 的抽出、拖动逻辑依赖，
+ *        在此覆盖会直接破坏交互）。
+ * ========================================================================== */
+
+/* 收起态：边缘小签，用纸感令牌统一底色并给一点贴边阴影 */
+.sheet.is-collapsed {
+  background: linear-gradient(180deg, var(--paper) 0%, var(--paper-2) 100%);
+  box-shadow: 0 1px 2px rgba(90, 80, 60, 0.06);
+  transition:
+    box-shadow 160ms var(--e-out),
+    background 160ms var(--e-out);
+}
+
+.sheet.is-collapsed:hover {
+  background: var(--warm-soft);
+  box-shadow: var(--sh-2);
+}
+
+/* 抽出态：浮层抬升层级，与 DS 的 popover / 书架浮层同一套阴影 */
+.sheet.is-pulled {
+  box-shadow: var(--sh-3);
+}
+
+.sheet.is-pulled .sheet-head {
+  background: linear-gradient(180deg, var(--paper-2) 0%, var(--paper) 100%);
+}
+
+/* 纸内工具条：hover 底色统一到暖纸令牌，不再各处硬编码 */
+.sheet-tool,
+.sheet-nav,
+.sheet-close {
+  transition:
+    background 140ms var(--e-out),
+    border-color 140ms var(--e-out),
+    color 140ms var(--e-out);
+}
+
+.sheet-tool:hover,
+.sheet-nav:hover {
+  background: var(--warm-soft);
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+/* ==========================================================================
+ * 13. 像素对齐修正（基于实测截图的残差，全部收敛到 --h-ctl 单一高度）
+ * --------------------------------------------------------------------------
+ * 实测残差来源：
+ *   - 阅读器 .mini（适页/适宽）沿用 --h-mini = 26px，与 .icon 28px 差 2px；
+ *   - 书架 .search input 用 padding 上下 6px 撑出 29.3px，比相邻按钮高 1.3px；
+ *   - 笔记本 .nb-toolbar button 用 padding 撑高，含表情字形的项高 23.3px、
+ *     纯文字项 22.7px，同行基线不稳。
+ * ========================================================================== */
+
+.topbar button.mini,
+.nb-topbar button.mini {
+  height: var(--h-ctl);
+}
+
+.topbar .search input,
+.topbar input[type="search"] {
+  height: var(--h-ctl);
+  padding: 0 var(--s-3);
+  font-size: var(--f-md);
+}
+
+.nb-toolbar button {
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  font-size: var(--f-base);
+}
+
+/* ==========================================================================
+ * 14. 龙藏体笔画补偿（Long Cang 细笔画小字抗脆）
+ * --------------------------------------------------------------------------
+ * 龙藏体是细笔画手写体，10.5~13.5px 档在 1x DPR 下横竖起笔处容易断线、
+ * 灰度不足。这里只给「正文/列表/附注」类文本容器叠 0.12px 同色描边：
+ *   - 用 currentColor，不引入额外颜色，也不改字宽与行高（text-stroke 不占布局）；
+ *   - 不加到 mono（代码/数字/LaTeX）、图标字形、以及 ≥17px 的大标题，
+ *     避免等宽字形发胖和大字糊边；
+ *   - Chromium/Edge 原生支持，包一层 @supports 让不支持的环境自然回退到无描边。
+ * ========================================================================== */
+
+@supports (-webkit-text-stroke: 1px currentColor) {
+  /* 14.1 阅读器：目录、注记卡、悬浮卡、选词浮层 */
+  .toc-title,
+  .toc-count,
+  .toc-empty,
+  .toc-foot,
+  .rail-empty,
+  .rail-foot,
+  .rail-scope,
+  .rail-pending,
+  .card .card-head,
+  .card .card-quote,
+  .card .card-note,
+  .ann-hover-card,
+  .popover .quote,
+  .popover .src,
+  .popover .pop-msg,
+  .popover .pop-note-input,
+  .popover .pop-by,
+  .qp-name,
+  .qp-sub,
+  .qp-tip,
+  .qp-lv-note,
+  .qp-msg,
+  .qp-seg-btn,
+  .stage-hint,
+
+  /* 14.2 书架：书名、统计、空态 */
+  .book-name,
+  .book-sub,
+  .shelf-count,
+  .shelf-progress,
+  .shelf-tip,
+  .shelf-foot,
+  .shelf-empty,
+
+  /* 14.3 文献库：侧栏、卡片、检索命中、表单与弹层 */
+  .side-sec-head h4,
+  .side-item,
+  .side-empty,
+  .side-stat,
+  .side-add,
+  .grp-op,
+  .stage-head .count,
+  .card-title,
+  .card-sub,
+  .badge,
+  .tag,
+  .kind,
+  .row .row-title,
+  .row .row-sub,
+  .hit-head,
+  .hit-excerpt,
+  .group-title,
+  .empty,
+  .batch-bar,
+  .toast,
+  .field > span,
+  .field input,
+  .field select,
+  .field textarea,
+  .menu button,
+
+  /* 14.4 笔记本：列表、引用卡、抽屉、正文 */
+  .nb-status,
+  .nb-item-title,
+  .nb-item-meta,
+  .nb-list-empty,
+  .nb-empty,
+  .nb-toast,
+  .nb-ref-head,
+  .nb-ref-body,
+  .nb-ref-jump,
+  .nb-raw-hint,
+  .nb-raw-preview,
+  .nb-drawer-title,
+  .nb-drawer-list li,
+  .nb-drawer-hint,
+  .nb-prose,
+  .nb-prose p,
+  .nb-prose li,
+
+  /* 14.5 底部半屏页：标题、表格、提示、正文 */
+  .sheet-title,
+  .sheet-tag,
+  .sheet-body,
+  .sheet-body .sh-muted,
+  .sheet-body .sh-table,
+  .sheet-body .sh-cap,
+  .sheet-body .sh-empty,
+  .sheet-body .sh-h,
+  .sheet-body .nb-prose {
+    -webkit-text-stroke: 0.12px currentColor;
+  }
+
+  /* 14.6 反例：等宽/代码/数字、图标字形、大字标题一律不加描边 */
+  code,
+  kbd,
+  samp,
+  .nb-prose pre,
+  .nb-prose code,
+  .sheet-body .nb-prose pre,
+  .sheet-body .nb-prose code,
+  .sheet-body .sh-code,
+  .sheet-body .sh-latex,
+  .shelf code,
+  .toc-page,
+  .toc-caret,
+  .sheet-idx,
+  .zoom-label,
+  .nav .total,
+  .card-top .more,
+  .pin,
+  .si-ico,
+  .sheet-body .sh-task .sh-box,
+  .nb-prose h1,
+  .nb-prose h2,
+  .nb-prose h3,
+  .sheet-body .nb-prose h1,
+  .sheet-body .nb-prose h2,
+  .sheet-body .nb-prose h3 {
+    -webkit-text-stroke: 0;
+  }
+}
